@@ -31,6 +31,7 @@ from sklearn.svm import SVC
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 
 import mlflow
@@ -46,36 +47,44 @@ logger = logging.getLogger(__name__)
 # Adding a new algorithm = exactly one line here.
 
 TRAINING_FUNCTIONS: Dict[str, Any] = {
+    # ── Tree-based: not sensitive to feature scale ────────────────────────────
     "random_forest_classification": lambda: RandomForestClassifier(
         n_estimators=100, class_weight="balanced", random_state=42, n_jobs=-1
     ),
     "gradient_boosting_classification": lambda: GradientBoostingClassifier(
         n_estimators=100, learning_rate=0.1, max_depth=4, random_state=42
     ),
-    "logistic_regression_classification": lambda: LogisticRegression(
-        class_weight="balanced", max_iter=1000, random_state=42, solver="lbfgs"
-    ),
-    "svm_classification": lambda: SVC(
-        class_weight="balanced", kernel="rbf", probability=True, random_state=42
-    ),
     "decision_tree_classification": lambda: DecisionTreeClassifier(
         class_weight="balanced", max_depth=8, random_state=42
     ),
-    "knn_classification": lambda: KNeighborsClassifier(n_neighbors=5),
+    # ── Scale-sensitive: StandardScaler baked into Pipeline ──────────────────
+    "logistic_regression_classification": lambda: Pipeline([
+        ("scaler", StandardScaler()),
+        ("clf", LogisticRegression(
+            class_weight="balanced", max_iter=1000, random_state=42, solver="lbfgs"
+        )),
+    ]),
+    "svm_classification": lambda: Pipeline([
+        ("scaler", StandardScaler()),
+        ("clf", SVC(
+            class_weight="balanced", kernel="rbf", probability=True, random_state=42
+        )),
+    ]),
+    "knn_classification": lambda: Pipeline([
+        ("scaler", StandardScaler()),
+        ("clf", KNeighborsClassifier(n_neighbors=5)),
+    ]),
 }
 
 # Hyperparameters logged per algorithm (for MLflow)
 TRAINING_HYPERPARAMS: Dict[str, Dict[str, Any]] = {
     "random_forest_classification":     {"n_estimators": 100, "class_weight": "balanced", "random_state": 42},
     "gradient_boosting_classification": {"n_estimators": 100, "learning_rate": 0.1, "max_depth": 4, "random_state": 42},
-    "logistic_regression_classification": {"class_weight": "balanced", "max_iter": 1000, "solver": "lbfgs"},
-    "svm_classification":               {"class_weight": "balanced", "kernel": "rbf", "probability": True},
+    "logistic_regression_classification": {"scaler": "StandardScaler", "class_weight": "balanced", "max_iter": 1000, "solver": "lbfgs"},
+    "svm_classification":               {"scaler": "StandardScaler", "class_weight": "balanced", "kernel": "rbf", "probability": True},
     "decision_tree_classification":     {"class_weight": "balanced", "max_depth": 8, "random_state": 42},
-    "knn_classification":               {"n_neighbors": 5},
+    "knn_classification":               {"scaler": "StandardScaler", "n_neighbors": 5},
 }
-
-# Classifiers that are sensitive to feature scale (require StandardScaler)
-SCALE_SENSITIVE = {"svm_classification", "knn_classification", "logistic_regression_classification"}
 
 
 def _squeeze_y(y: pd.DataFrame) -> pd.Series:
@@ -134,7 +143,6 @@ class ModelTrainer:
                 f"Supported: {list(TRAINING_FUNCTIONS.keys())}"
             )
         self.training_type = training_type
-        self.scaler: Optional[StandardScaler] = None
         self.label_encoder = LabelEncoder()
 
     # ──────────────────────────────────────────────────────────────────────────
@@ -160,8 +168,8 @@ class ModelTrainer:
         Full training pipeline with MLflow experiment tracking.
 
         Returns:
-            model      — fitted sklearn estimator
-            metadata   — dict with inputs, targets, scaler, label_encoder, metrics,
+            model      — fitted sklearn estimator (Pipeline for scale-sensitive models)
+            metadata   — dict with inputs, targets, label_encoder, metrics,
                          reference_stats (for drift detection), mlflow_run_id
             metrics    — dict with evaluation results
         """
@@ -208,14 +216,7 @@ class ModelTrainer:
             mlflow.log_param("train_size", len(X_train))
             mlflow.log_param("test_size", len(X_test))
 
-            # 5. Scale features for scale-sensitive classifiers
-            if self.training_type in SCALE_SENSITIVE:
-                self.scaler = StandardScaler()
-                X_train = self.scaler.fit_transform(X_train)
-                X_test = self.scaler.transform(X_test)
-                logger.debug("StandardScaler applied for %s", self.training_type)
-
-            # 6. Fit model
+            # 5. Fit model (Pipeline handles scaling internally for scale-sensitive classifiers)
             model = TRAINING_FUNCTIONS[self.training_type]()
             logger.info("Fitting %s ...", model.__class__.__name__)
             model.fit(X_train, y_train)
@@ -266,7 +267,8 @@ class ModelTrainer:
                 "inputs": numeric_inputs,
                 "targets": targets,
                 "label_encoder": self.label_encoder,
-                "scaler": self.scaler,  # None for tree-based models
+                # scaler is now baked into the Pipeline for scale-sensitive models;
+                # no separate scaler entry needed — model.predict() handles it.
                 "classes": self.label_encoder.classes_.tolist(),
                 "metrics": metrics,
                 "feature_importances": _get_feature_importances(model, numeric_inputs),
@@ -323,11 +325,16 @@ def load_model_from_registry(model_name: str, stage: str = "Production") -> Any:
 # ─── Utilities ────────────────────────────────────────────────────────────────
 
 def _get_feature_importances(model: Any, feature_names: List[str]) -> Optional[Dict[str, float]]:
-    """Extract feature importance if the model supports it."""
-    if hasattr(model, "feature_importances_"):
-        return dict(zip(feature_names, model.feature_importances_.tolist()))
-    if hasattr(model, "coef_"):
-        # Logistic Regression / SVM linear: use absolute coefficients
-        coef = np.abs(model.coef_[0]) if model.coef_.ndim > 1 else np.abs(model.coef_)
+    """Extract feature importance if the model supports it.
+    Handles both raw estimators and sklearn Pipeline objects.
+    """
+    # Unwrap Pipeline to reach the underlying estimator
+    estimator = model.named_steps["clf"] if isinstance(model, Pipeline) else model
+
+    if hasattr(estimator, "feature_importances_"):
+        return dict(zip(feature_names, estimator.feature_importances_.tolist()))
+    if hasattr(estimator, "coef_"):
+        # Logistic Regression / linear SVM: use absolute coefficients
+        coef = np.abs(estimator.coef_[0]) if estimator.coef_.ndim > 1 else np.abs(estimator.coef_)
         return dict(zip(feature_names, (coef / coef.sum()).tolist()))
     return None

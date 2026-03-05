@@ -54,15 +54,22 @@ class TestModelTrainer:
         assert "label_encoder" in metadata
         assert set(metadata["classes"]) == {"No", "Yes"}
 
-    def test_scaler_applied_for_scale_sensitive(self, training_type):
-        from app.ml.trainer import SCALE_SENSITIVE
+    def test_pipeline_used_for_scale_sensitive(self, training_type):
+        """Scale-sensitive classifiers must be wrapped in a Pipeline with a StandardScaler step."""
+        from sklearn.pipeline import Pipeline
+        _SCALE_SENSITIVE = {
+            "logistic_regression_classification",
+            "svm_classification",
+            "knn_classification",
+        }
         df = _make_df()
         trainer = ModelTrainer(training_type)
-        _, metadata, _ = trainer.train(df, INPUTS, TARGETS)
-        if training_type in SCALE_SENSITIVE:
-            assert metadata["scaler"] is not None
+        model, _, _ = trainer.train(df, INPUTS, TARGETS)
+        if training_type in _SCALE_SENSITIVE:
+            assert isinstance(model, Pipeline), f"{training_type} should be a Pipeline"
+            assert "scaler" in model.named_steps, f"{training_type} Pipeline missing 'scaler' step"
         else:
-            assert metadata["scaler"] is None
+            assert not isinstance(model, Pipeline), f"{training_type} should NOT be a Pipeline"
 
     def test_confusion_matrix_shape(self, training_type):
         df = _make_df()

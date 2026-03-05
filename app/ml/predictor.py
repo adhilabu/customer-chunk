@@ -113,7 +113,8 @@ async def run_prediction(
 
     stored_inputs: list = metadata["inputs"]
     label_encoder = metadata["label_encoder"]
-    scaler = metadata.get("scaler")  # None for tree-based models
+    # Note: scaler is now baked into the Pipeline for scale-sensitive models.
+    # model.predict() / model.predict_proba() handle scaling transparently.
 
     # 2. Resolve feature values
     parsed_from_query = False
@@ -139,21 +140,15 @@ async def run_prediction(
     X = pd.DataFrame([row])[stored_inputs]
     logger.info("Inference input: %s", row)
 
-    # 4. Apply scaler if training required it
-    if scaler is not None:
-        X_arr = scaler.transform(X)
-    else:
-        X_arr = X.values
-
-    # 5. Predict
-    pred_encoded = model.predict(X_arr)[0]
+    # 4. Predict — Pipeline applies scaling internally for scale-sensitive models
+    pred_encoded = model.predict(X)[0]
     pred_label = label_encoder.inverse_transform([pred_encoded])[0]  # "Yes" or "No"
 
-    # 6. Confidence / probabilities
+    # 5. Confidence / probabilities
     confidence: Optional[float] = None
     probabilities: Optional[Dict[str, float]] = None
     if hasattr(model, "predict_proba"):
-        probs = model.predict_proba(X_arr)[0]
+        probs = model.predict_proba(X)[0]
         classes = label_encoder.classes_.tolist()
         probabilities = {cls: float(p) for cls, p in zip(classes, probs)}
         confidence = float(probs[pred_encoded])
