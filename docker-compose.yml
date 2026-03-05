@@ -1,0 +1,28 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite+aiosqlite:///./churn.db
+      - MODEL_STORAGE_PATH=/app/models
+      - USE_S3=false
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./models:/app/models
+      - ./churn.db:/app/churn.db
+    restart: unless-stopped
+  # ─── Optional PostgreSQL (uncomment to use) ─────────────────────────────────
+  # postgres:
+  #   image: postgres:16-alpine
+  #   environment:
+  #     POSTGRES_DB: churn_db
+  #     POSTGRES_USER: churn
+  #     POSTGRES_PASSWORD: churn_secret
+  #   volumes:
+  #     - pg_data:/var/lib/postgresql/data
+  #   ports:
+  #     - "5432:5432"
+
+  # volumes:
+  #   pg_data:

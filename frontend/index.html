@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telco Churn AI — Algos.ai</title>
+  <meta name="description"
+    content="Algos.ai Telco Customer Churn Prediction Platform — train ML models, monitor metrics, and run real-time predictions." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+
+  <!-- ─── Header ─────────────────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 32 32" fill="none">
+            <circle cx="16" cy="16" r="14" fill="url(#lg1)" />
+            <path d="M10 22l4-8 4 5 3-4 1 3" stroke="#fff" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" />
+            <defs>
+              <linearGradient id="lg1" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#7C3AED" />
+                <stop offset="1" stop-color="#3B82F6" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <span class="logo-name">Algos<span class="logo-dot">.ai</span></span>
+          <span class="logo-sub">AI SaaS Platform</span>
+        </div>
+      </div>
+      <nav class="nav-pills">
+        <a class="nav-pill active" href="#train-section" id="nav-train">Train</a>
+        <a class="nav-pill" href="#predict-section" id="nav-predict">Predict</a>
+        <a class="nav-pill" href="#history-section" id="nav-history">History</a>
+      </nav>
+      <div class="api-status" id="api-status">
+        <span class="status-dot"></span>
+        <span class="status-text">Connecting...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ─── Hero ──────────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-bg-grid"></div>
+    <div class="container">
+      <div class="hero-badge"><span>🔮</span> Telco Customer Churn Prediction</div>
+      <h1 class="hero-title">
+        Predict Churn.<br />
+        <span class="gradient-text">Retain Revenue.</span>
+      </h1>
+      <p class="hero-sub">
+        Upload your Telco CSV → Select an algorithm → Get production-ready ML metrics in seconds.
+        Built on the Algos.ai AI SaaS architecture.
+      </p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="hero-stat-value">6</div>
+          <div class="hero-stat-label">Algorithms</div>
+        </div>
+        <div class="hero-stat-sep"></div>
+        <div class="hero-stat">
+          <div class="hero-stat-value">7,043</div>
+          <div class="hero-stat-label">Customers</div>
+        </div>
+        <div class="hero-stat-sep"></div>
+        <div class="hero-stat">
+          <div class="hero-stat-value">~81%</div>
+          <div class="hero-stat-label">Best Accuracy</div>
+        </div>
+        <div class="hero-stat-sep"></div>
+        <div class="hero-stat">
+          <div class="hero-stat-value">202</div>
+          <div class="hero-stat-label">Async HTTP</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Training Section ───────────────────────────────────────────────── -->
+  <section class="section" id="train-section">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">Train a Model</h2>
+        <p class="section-sub">Upload the Kaggle Telco CSV and choose a classifier</p>
+      </div>
+
+      <div class="train-grid">
+        <!-- Upload card -->
+        <div class="card upload-card" id="upload-card">
+          <div class="card-label">01. Upload Dataset</div>
+          <div class="dropzone" id="dropzone">
+            <div class="dropzone-icon">📂</div>
+            <p class="dropzone-title">Drop your CSV here</p>
+            <p class="dropzone-hint">or click to browse</p>
+            <input type="file" id="csv-input" accept=".csv" hidden />
+          </div>
+          <div class="file-info hidden" id="file-info">
+            <div class="file-badge">
+              <span class="file-icon">📄</span>
+              <span class="file-name" id="file-name-text"></span>
+              <button class="file-remove" id="file-remove">✕</button>
+            </div>
+          </div>
+          <div class="demo-note">
+            💡 Don't have the dataset? <a href="https://www.kaggle.com/datasets/blastchar/telco-customer-churn"
+              target="_blank" rel="noopener">Download it from Kaggle</a>
+            or <button class="link-btn" id="use-demo-btn">use demo data</button>
+          </div>
+        </div>
+
+        <!-- Algorithm card -->
+        <div class="card algo-card">
+          <div class="card-label">02. Choose Algorithm</div>
+          <div class="algo-grid" id="algo-grid">
+            <label class="algo-option selected" data-value="random_forest_classification">
+              <input type="radio" name="algo" value="random_forest_classification" checked hidden />
+              <div class="algo-icon">🌲</div>
+              <div class="algo-name">Random Forest</div>
+              <div class="algo-acc">~79–81%</div>
+            </label>
+            <label class="algo-option" data-value="gradient_boosting_classification">
+              <input type="radio" name="algo" value="gradient_boosting_classification" hidden />
+              <div class="algo-icon">🚀</div>
+              <div class="algo-name">Gradient Boosting</div>
+              <div class="algo-acc">~80–82%</div>
+            </label>
+            <label class="algo-option" data-value="logistic_regression_classification">
+              <input type="radio" name="algo" value="logistic_regression_classification" hidden />
+              <div class="algo-icon">📐</div>
+              <div class="algo-name">Logistic Regression</div>
+              <div class="algo-acc">~79–80%</div>
+            </label>
+            <label class="algo-option" data-value="svm_classification">
+              <input type="radio" name="algo" value="svm_classification" hidden />
+              <div class="algo-icon">⚡</div>
+              <div class="algo-name">SVM (RBF)</div>
+              <div class="algo-acc">~78–80%</div>
+            </label>
+            <label class="algo-option" data-value="decision_tree_classification">
+              <input type="radio" name="algo" value="decision_tree_classification" hidden />
+              <div class="algo-icon">🌿</div>
+              <div class="algo-name">Decision Tree</div>
+              <div class="algo-acc">~72–75%</div>
+            </label>
+            <label class="algo-option" data-value="knn_classification">
+              <input type="radio" name="algo" value="knn_classification" hidden />
+              <div class="algo-icon">🎯</div>
+              <div class="algo-name">KNN (k=5)</div>
+              <div class="algo-acc">~76–78%</div>
+            </label>
+          </div>
+
+          <button class="btn btn-primary btn-full" id="train-btn" disabled>
+            <span class="btn-icon">▶</span> Start Training
+          </button>
+        </div>
+      </div>
+
+      <!-- Training Status Panel -->
+      <div class="status-panel hidden" id="status-panel">
+        <div class="status-header">
+          <div class="status-title-row">
+            <div class="pulse-ring" id="pulse-ring"></div>
+            <span class="status-label" id="status-label">PENDING</span>
+            <span class="status-training-id" id="status-training-id"></span>
+          </div>
+          <div class="status-algo-badge" id="status-algo-badge"></div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <div class="status-message" id="status-message">Initialising training job...</div>
+      </div>
+
+      <!-- Metrics Dashboard -->
+      <div class="metrics-dashboard hidden" id="metrics-dashboard">
+        <div class="metrics-header">
+          <h3 class="metrics-title">📊 Model Performance Report</h3>
+          <div id="metrics-training-badge" class="algo-type-badge"></div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-card highlight" id="metric-accuracy">
+            <div class="metric-label">Accuracy</div>
+            <div class="metric-value" id="val-accuracy">—</div>
+            <div class="metric-bar-wrap">
+              <div class="metric-bar" id="bar-accuracy"></div>
+            </div>
+          </div>
+          <div class="metric-card" id="metric-precision">
+            <div class="metric-label">Precision</div>
+            <div class="metric-value" id="val-precision">—</div>
+            <div class="metric-bar-wrap">
+              <div class="metric-bar" id="bar-precision"></div>
+            </div>
+          </div>
+          <div class="metric-card" id="metric-recall">
+            <div class="metric-label">Recall <span class="metric-star">★</span></div>
+            <div class="metric-value" id="val-recall">—</div>
+            <div class="metric-bar-wrap">
+              <div class="metric-bar" id="bar-recall" style="background: var(--accent-orange)"></div>
+            </div>
+            <div class="metric-note">Most business-critical</div>
+          </div>
+          <div class="metric-card" id="metric-f1">
+            <div class="metric-label">F1 Score</div>
+            <div class="metric-value" id="val-f1">—</div>
+            <div class="metric-bar-wrap">
+              <div class="metric-bar" id="bar-f1"></div>
+            </div>
+          </div>
+          <div class="metric-card confusion-card">
+            <div class="metric-label">Confusion Matrix</div>
+            <canvas id="confusion-chart" width="200" height="200"></canvas>
+          </div>
+          <div class="metric-card fp-fn-card">
+            <div class="metric-label">Error Analysis</div>
+            <div class="error-row">
+              <div class="error-item fp">
+                <div class="error-val" id="val-fp">—</div>
+                <div class="error-name">False Positives</div>
+                <div class="error-hint">Loyal customers flagged</div>
+              </div>
+              <div class="error-item fn">
+                <div class="error-val" id="val-fn">—</div>
+                <div class="error-name">False Negatives</div>
+                <div class="error-hint">Actual churners missed ⚠️</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feature Importance -->
+        <div class="fi-section hidden" id="fi-section">
+          <h4 class="fi-title">Feature Importance</h4>
+          <div class="fi-bars" id="fi-bars"></div>
+        </div>
+
+        <button class="btn btn-outline" id="use-for-predict-btn">
+          🎯 Use this model for predictions
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Prediction Section ─────────────────────────────────────────────── -->
+  <section class="section section-alt" id="predict-section">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">Prediction Playground</h2>
+        <p class="section-sub">Enter customer features or describe them in plain English</p>
+      </div>
+
+      <div class="predict-grid">
+        <div class="card predict-input-card">
+          <div class="card-label">Customer Features</div>
+
+          <div class="training-id-row">
+            <label class="form-label">Training ID</label>
+            <input type="text" id="predict-training-id" class="form-input"
+              placeholder="Paste a completed training ID..." />
+          </div>
+
+          <div class="feature-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Tenure (months)</label>
+                <input type="number" id="feat-tenure" class="form-input" value="6" min="0" max="72" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Monthly Charges ($)</label>
+                <input type="number" id="feat-monthly" class="form-input" value="80" min="0" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Total Charges ($)</label>
+                <input type="number" id="feat-total" class="form-input" value="480" min="0" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Senior Citizen</label>
+                <select id="feat-senior" class="form-input form-select">
+                  <option value="0">No</option>
+                  <option value="1">Yes</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"><span>or use natural language</span></div>
+
+          <div class="nl-section">
+            <label class="form-label">Describe the customer (GPT-4o will extract features)</label>
+            <textarea id="nl-query" class="form-textarea"
+              placeholder="e.g. Senior customer paying $90/month with a month-to-month contract and 3 months tenure"></textarea>
+          </div>
+
+          <button class="btn btn-primary btn-full" id="predict-btn">
+            🔮 Predict Churn Risk
+          </button>
+        </div>
+
+        <div class="predict-result-col">
+          <!-- Result Card -->
+          <div class="result-card hidden" id="result-card">
+            <div class="result-icon" id="result-icon">?</div>
+            <div class="result-label" id="result-label">—</div>
+            <div class="result-confidence" id="result-confidence"></div>
+            <div class="result-gauge-wrap">
+              <svg class="gauge-svg" viewBox="0 0 200 110">
+                <path d="M20 100 A80 80 0 0 1 180 100" stroke="rgba(255,255,255,0.1)" stroke-width="16" fill="none" />
+                <path id="gauge-path" d="M20 100 A80 80 0 0 1 180 100" stroke="url(#gaugeGrad)" stroke-width="16"
+                  fill="none" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="251" />
+                <defs>
+                  <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#10B981" />
+                    <stop offset="50%" stop-color="#F59E0B" />
+                    <stop offset="100%" stop-color="#EF4444" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="gauge-pct" id="gauge-pct">—</div>
+            </div>
+            <div class="prob-row" id="prob-row"></div>
+          </div>
+
+          <!-- Placeholder -->
+          <div class="result-placeholder" id="result-placeholder">
+            <div class="placeholder-icon">🔮</div>
+            <p>Run a prediction to see the churn risk score</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── History Section ────────────────────────────────────────────────── -->
+  <section class="section" id="history-section">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title">Model History</h2>
+        <p class="section-sub">All training runs — click a row to load its metrics</p>
+        <button class="btn btn-sm btn-outline" id="refresh-history-btn">↻ Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table class="history-table" id="history-table">
+          <thead>
+            <tr>
+              <th>Training ID</th>
+              <th>Algorithm</th>
+              <th>Status</th>
+              <th>Accuracy</th>
+              <th>F1</th>
+              <th>Recall</th>
+              <th>Created</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody">
+            <tr>
+              <td colspan="8" class="table-empty">Loading...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── Footer ─────────────────────────────────────────────────────────── -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-inner">
+        <p>Built on <strong>Algos.ai AI SaaS</strong> · FastAPI + scikit-learn · <a href="/docs" target="_blank">API
+            Docs</a></p>
+        <p class="footer-stack">Python · FastAPI · scikit-learn · SQLAlchemy · joblib · GPT-4o</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+
+</html>

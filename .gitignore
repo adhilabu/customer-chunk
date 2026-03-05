@@ -1,0 +1,83 @@
+# ─── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+*.whl
+
+# ─── Virtual environments ─────────────────────────────────────────────────────
+venv/
+.venv/
+env/
+.env.local
+# Keep .env.example, ignore real secrets
+.env
+
+# ─── Database ─────────────────────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+
+# ─── MLflow ───────────────────────────────────────────────────────────────────
+# Tracking data (auto-created at runtime under ./mlruns/)
+mlruns/
+# Keep the directory itself so clones work; add a .gitkeep if needed
+
+# ─── Model artifacts ──────────────────────────────────────────────────────────
+# Trained models saved by joblib (auto-created at runtime under ./models/)
+models/
+# Keep the directory itself so clones work
+
+# ─── Pytest / test cache ──────────────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+.hypothesis/
+
+# ─── IDE / editor ─────────────────────────────────────────────────────────────
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ─── Docker ───────────────────────────────────────────────────────────────────
+# Docker volumes and override files (keep docker-compose.yml)
+docker-compose.override.yml
+
+# ─── Jupyter (if notebooks are ever added) ────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ─── Cloud credentials / secrets ──────────────────────────────────────────────
+.aws/
+*.pem
+*.key
+service_account*.json
+
+# ─── Node (frontend build artifacts, if any) ─────────────────────────────────
+node_modules/
+frontend/dist/
+frontend/build/
+npm-debug.log*
+yarn-error.log*
+
+# ─── Data files (large CSV uploads — use DVC or object storage instead) ───────
+data/
+*.csv
+# Exception: keep small fixture CSVs in tests/fixtures/ if any
+!tests/fixtures/*.csv
